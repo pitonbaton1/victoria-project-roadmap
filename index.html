@@ -1,0 +1,1796 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Виктория Проект — Архитектура Воронки и Roadmap</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            bgBase: '#0F1117',
+            bgCard: '#161922',
+            bgCardHover: '#1C202B',
+            borderSubtle: '#262A36',
+            accentPurple: '#8B5CF6',
+            accentIndigo: '#6366F1',
+          },
+          boxShadow: {
+            'glow-purple': '0 0 28px -6px rgba(139, 92, 246, 0.35)',
+            'glow-card': '0 10px 30px -10px rgba(0, 0, 0, 0.6)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0F1117;
+      color: #F3F4F6;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Тонкий скроллбар */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0F1117;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2A2F3D;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3E4559;
+    }
+
+    /* Анимация появления вкладок и модального окна */
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal-enter {
+      animation: modalScale 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes modalScale {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* Градиентная активная рамка */
+    .card-active-border {
+      border-color: rgba(139, 92, 246, 0.65);
+      box-shadow: 0 0 24px -6px rgba(139, 92, 246, 0.28);
+    }
+
+    /* Стили для XMind-дерева и SVG-веток */
+    .xmind-canvas-bg {
+      background-image:
+        radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.12) 1px, transparent 0);
+      background-size: 22px 22px;
+    }
+
+    .xmind-branch-line {
+      fill: none;
+      stroke-width: 2.25;
+      stroke-linecap: round;
+      transition: opacity 0.2s ease, stroke-width 0.2s ease;
+    }
+
+    .xmind-node-btn {
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+
+    .xmind-node-btn:hover {
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0F1117] text-gray-100 antialiased selection:bg-violet-500/30 selection:text-violet-200">
+
+  <!-- Уведомление (Toast) вместо alert() -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 rounded-xl border border-violet-500/40 bg-[#1A1E2B] px-4 py-3 text-sm font-medium text-white shadow-2xl transition-all">
+    <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-violet-500/20 text-violet-400">
+      <i data-lucide="check" class="h-4 w-4"></i>
+    </span>
+    <span id="toast-message">Скопировано в буфер обмена</span>
+  </div>
+
+  <!-- Основной контейнер -->
+  <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+
+    <!-- ВЕРХНЯЯ ШАПКА -->
+    <header class="mb-6 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+      <!-- Левая часть: иконка, название, бейдж, маршрут -->
+      <div class="flex items-start gap-4">
+        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 shadow-glow-purple">
+          <i data-lucide="git-fork" class="h-6 w-6 text-white"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="text-xl font-bold tracking-tight text-white sm:text-2xl">
+              Виктория Проект — Архитектура Воронки и Roadmap
+            </h1>
+            <span class="inline-flex items-center rounded-full border border-violet-500/30 bg-violet-500/15 px-3 py-0.5 text-xs font-semibold tracking-wide text-violet-300">
+              ОРТОДОНТИЯ + ЭСТЕТИКА v1.0
+            </span>
+          </div>
+          <p class="mt-1.5 text-xs leading-relaxed text-gray-400 sm:text-sm">
+            Контент-завод IG <span class="text-violet-400">→</span> Мессенджеры / Direct <span class="text-violet-400">→</span> Разбор 3D КТ (3 000 ₽) <span class="text-violet-400">→</span> Лечение (Казань / Чебоксары / Выезды)
+          </p>
+        </div>
+      </div>
+
+      <!-- Правая часть: Прогресс запуска -->
+      <div class="flex items-center justify-between gap-4 rounded-2xl border border-[#262A36] bg-[#161922] px-4 py-3.5 sm:px-5 lg:min-w-[290px]">
+        <div class="flex-1">
+          <div class="mb-2 flex items-center justify-between text-xs">
+            <span class="font-medium text-gray-400">Прогресс запуска</span>
+            <span id="progress-percent" class="font-mono text-sm font-bold text-emerald-400">0%</span>
+          </div>
+          <div class="h-2 w-full overflow-hidden rounded-full bg-[#232734]">
+            <div id="progress-bar" class="h-full rounded-full bg-gradient-to-r from-violet-500 via-indigo-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="mt-1.5 text-[11px] text-gray-500">
+            Выполнено: <span id="progress-count" class="text-gray-300">0 из 0</span> задач
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="quick-xmind-btn"
+            title="Открыть XMind Карту проекта"
+            class="flex h-9 items-center gap-1.5 rounded-xl border border-violet-500/40 bg-violet-500/15 px-3 text-xs font-semibold text-violet-200 transition hover:bg-violet-500/25 active:scale-95"
+          >
+            <i data-lucide="git-branch" class="h-3.5 w-3.5 text-violet-300"></i>
+            <span class="hidden sm:inline">XMind</span>
+          </button>
+          <button
+            id="reset-progress-btn"
+            title="Сбросить прогресс чек-листа"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#2A2F3D] bg-[#1C202B] text-gray-400 transition hover:border-violet-500/40 hover:text-white active:scale-95"
+          >
+            <i data-lucide="rotate-ccw" class="h-4 w-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ПЕРЕКЛЮЧАЕМЫЕ ВКЛАДКИ (ТАБЫ) -->
+    <nav class="mb-7 flex flex-wrap items-center gap-2 border-b border-[#1E222E] pb-4" aria-label="Разделы проекта">
+      <button
+        data-tab="mindmap"
+        class="tab-btn active flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-glow-purple"
+      >
+        <i data-lucide="network" class="h-4 w-4"></i>
+        <span>Майнд-карта воронки</span>
+      </button>
+
+      <button
+        data-tab="xmind"
+        class="tab-btn flex items-center gap-2 rounded-xl border border-transparent bg-[#161922] px-4 py-2.5 text-sm font-medium text-gray-400 transition-all hover:border-[#2A2F3D] hover:text-gray-200"
+      >
+        <i data-lucide="git-branch" class="h-4 w-4"></i>
+        <span>XMind Карта</span>
+      </button>
+
+      <button
+        data-tab="checklist"
+        class="tab-btn flex items-center gap-2 rounded-xl border border-transparent bg-[#161922] px-4 py-2.5 text-sm font-medium text-gray-400 transition-all hover:border-[#2A2F3D] hover:text-gray-200"
+      >
+        <i data-lucide="list-checks" class="h-4 w-4"></i>
+        <span>Этапы реализации (Чек-лист)</span>
+      </button>
+
+      <button
+        data-tab="content"
+        class="tab-btn flex items-center gap-2 rounded-xl border border-transparent bg-[#161922] px-4 py-2.5 text-sm font-medium text-gray-400 transition-all hover:border-[#2A2F3D] hover:text-gray-200"
+      >
+        <i data-lucide="calendar-days" class="h-4 w-4"></i>
+        <span>Контент-план на 30 дней</span>
+      </button>
+
+      <button
+        data-tab="products"
+        class="tab-btn flex items-center gap-2 rounded-xl border border-transparent bg-[#161922] px-4 py-2.5 text-sm font-medium text-gray-400 transition-all hover:border-[#2A2F3D] hover:text-gray-200"
+      >
+        <i data-lucide="terminal-square" class="h-4 w-4"></i>
+        <span>Продукты, География и ТЗ Codex</span>
+      </button>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- ВКЛАДКА 1: МАЙНД-КАРТА ВОРОНКИ                            -->
+    <!-- ========================================================= -->
+    <section id="tab-mindmap" class="tab-content fade-in">
+      <!-- Подзаголовок + статус-бейдж -->
+      <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white sm:text-xl">Путь пациента и архитектура личного бренда</h2>
+          <p class="mt-1 text-sm text-gray-400">
+            Нажмите на любой блок схемы, чтобы посмотреть детали, скрипты и задачи для этого узла.
+          </p>
+        </div>
+        <div class="inline-flex w-fit items-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs font-medium text-amber-300">
+          <i data-lucide="zap" class="h-4 w-4 shrink-0 text-amber-400"></i>
+          <span>Ожидаем ссылку на Instagram и конкурентов</span>
+        </div>
+      </div>
+
+      <!-- Сетка кликабельных карточек ШАГ 01 - ШАГ 06 -->
+      <div id="nodes-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-5">
+        <!-- Карточки рендерятся через JS -->
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ВКЛАДКА 1B: XMIND КАРТА (ВЕТВИСТАЯ ДОСКА ПРОЕКТА)         -->
+    <!-- ========================================================= -->
+    <section id="tab-xmind" class="tab-content hidden fade-in">
+      <!-- Панель управления XMind-доской -->
+      <div class="mb-5 flex flex-col gap-3 rounded-2xl border border-[#262A36] bg-[#161922] p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-violet-500/15 text-violet-400">
+              <i data-lucide="git-branch" class="h-4 w-4"></i>
+            </span>
+            <h2 class="text-base font-bold text-white sm:text-lg">XMind Доска: Архитектура проекта Виктории</h2>
+          </div>
+          <p class="mt-1 text-xs text-gray-400 sm:text-sm">
+            Кликайте по веткам и узлам, чтобы смотреть заметки и отмечать задачи прямо на схеме или в боковой панели.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="xmind-toggle-all-btn"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-[#2C3244] bg-[#1C202D] px-3 py-2 text-xs font-semibold text-gray-200 transition hover:border-violet-500/50 hover:text-white"
+          >
+            <i data-lucide="chevrons-down-up" class="h-3.5 w-3.5 text-violet-400"></i>
+            <span id="xmind-toggle-all-label">Свернуть все ветки</span>
+          </button>
+
+          <div class="inline-flex items-center rounded-xl border border-[#2C3244] bg-[#12151E] p-1">
+            <button id="xmind-zoom-out" title="Уменьшить" class="rounded-lg p-1.5 text-gray-400 transition hover:bg-[#1E2332] hover:text-white">
+              <i data-lucide="zoom-out" class="h-3.5 w-3.5"></i>
+            </button>
+            <span id="xmind-zoom-label" class="min-w-[46px] text-center font-mono text-xs font-semibold text-gray-300">100%</span>
+            <button id="xmind-zoom-in" title="Увеличить" class="rounded-lg p-1.5 text-gray-400 transition hover:bg-[#1E2332] hover:text-white">
+              <i data-lucide="zoom-in" class="h-3.5 w-3.5"></i>
+            </button>
+          </div>
+
+          <button
+            id="xmind-reset-btn"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-[#2C3244] bg-[#1C202D] px-3 py-2 text-xs font-medium text-gray-300 transition hover:border-violet-500/50 hover:text-white"
+          >
+            <i data-lucide="maximize-2" class="h-3.5 w-3.5 text-emerald-400"></i>
+            <span>Сбросить вид</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Рабочая сетка: ветвистая доска + инспектор узла -->
+      <div class="grid grid-cols-1 gap-5 xl:grid-cols-12">
+        <!-- Поле XMind-дерева (8 колонок) -->
+        <div class="xl:col-span-8 overflow-x-auto rounded-2xl border border-[#262A36] bg-[#12151D] xmind-canvas-bg p-4 sm:p-6">
+          <div id="xmind-zoom-wrapper" class="min-w-[760px] origin-top-left transition-transform duration-200" style="transform: scale(1);">
+            <div id="xmind-tree-board" class="relative flex items-center gap-6 py-2">
+              <!-- Дерево и SVG-связи рендерятся через JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Инспектор выбранного узла (4 колонки) -->
+        <aside id="xmind-inspector" class="xl:col-span-4 rounded-2xl border border-[#262A36] bg-[#161922] p-5 sm:p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 border-b border-[#232734] pb-4">
+              <span id="xmind-inspector-branch" class="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/35 bg-violet-500/15 px-2.5 py-1 text-[11px] font-semibold text-violet-300">
+                <i data-lucide="sparkles" class="h-3.5 w-3.5"></i>
+                <span>Центральный узел</span>
+              </span>
+              <span id="xmind-inspector-id" class="font-mono text-[11px] text-gray-500">ROOT</span>
+            </div>
+
+            <h3 id="xmind-inspector-title" class="mt-4 text-lg font-bold text-white">
+              ВИКТОРИЯ ПРОЕКТ
+            </h3>
+            <p id="xmind-inspector-summary" class="mt-2 text-xs leading-relaxed text-gray-300 sm:text-sm">
+              Выберите любой узел на схеме слева, чтобы изучить детали, логику работы и отметить задачи по нему.
+            </p>
+
+            <!-- Блок ключевых акцентов узла -->
+            <div id="xmind-inspector-meta" class="mt-4 rounded-xl border border-[#242938] bg-[#11141C] p-3.5 text-xs text-gray-300 space-y-1.5">
+              <!-- Метаданные узла -->
+            </div>
+
+            <!-- Задачи с чек-боксами прямо в узле -->
+            <div class="mt-5">
+              <div class="mb-2.5 flex items-center justify-between">
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  Задачи по узлу
+                </h4>
+                <span id="xmind-inspector-task-counter" class="font-mono text-xs text-violet-300">0 / 0</span>
+              </div>
+              <div id="xmind-inspector-tasks" class="space-y-2">
+                <!-- Задачи рендерятся через JS -->
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 border-t border-[#232734] pt-3.5 flex items-center justify-between text-[11px] text-gray-400">
+            <span>Синхронизировано с чек-листом</span>
+            <button id="xmind-open-checklist-link" class="font-semibold text-violet-400 hover:text-violet-300">
+              Открыть весь чек-лист →
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ВКЛАДКА 2: ЭТАПЫ РЕАЛИЗАЦИИ (ЧЕК-ЛИСТ)                    -->
+    <!-- ========================================================= -->
+    <section id="tab-checklist" class="tab-content hidden fade-in">
+      <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white sm:text-xl">Этапы запуска и дорожная карта задач</h2>
+          <p class="mt-1 text-sm text-gray-400">
+            Отмечайте выполненные задачи — общий прогресс в шапке обновляется автоматически и сохраняется в браузере.
+          </p>
+        </div>
+        <!-- Фильтр по зоне ответственности -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button data-owner-filter="all" class="owner-filter-btn active rounded-xl border border-violet-500/50 bg-violet-500/20 px-3 py-1.5 text-xs font-semibold text-violet-200 transition">
+            Все задачи
+          </button>
+          <button data-owner-filter="Виктория" class="owner-filter-btn rounded-xl border border-[#262A36] bg-[#161922] px-3 py-1.5 text-xs font-medium text-gray-400 transition hover:text-white">
+            Зона: Виктория
+          </button>
+          <button data-owner-filter="Команда и Codex" class="owner-filter-btn rounded-xl border border-[#262A36] bg-[#161922] px-3 py-1.5 text-xs font-medium text-gray-400 transition hover:text-white">
+            Зона: Команда и Codex
+          </button>
+        </div>
+      </div>
+
+      <div id="checklist-container" class="space-y-6">
+        <!-- Этапы рендерятся через JS -->
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ВКЛАДКА 3: КОНТЕНТ-ПЛАН НА 30 ДНЕЙ                        -->
+    <!-- ========================================================= -->
+    <section id="tab-content" class="tab-content hidden fade-in">
+      <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white sm:text-xl">Контент-план на 30 дней (пакетная съёмка)</h2>
+          <p class="mt-1 text-sm text-gray-400">
+            1 съёмочный день в неделю закрывает сетку публикаций. Нажимайте на статус блока, чтобы менять этап производства.
+          </p>
+        </div>
+
+        <!-- Фильтр по рубрикам -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button data-rubric="all" class="rubric-btn active rounded-xl border border-violet-500/50 bg-violet-500/20 px-3 py-1.5 text-xs font-semibold text-violet-200 transition">
+            Все рубрики
+          </button>
+          <button data-rubric="Р1: Лицо и прикус" class="rubric-btn rounded-xl border border-[#262A36] bg-[#161922] px-3 py-1.5 text-xs font-medium text-gray-400 transition hover:text-white">
+            Р1: Лицо и прикус
+          </button>
+          <button data-rubric="Р2: Честно о лечении и 3D КТ" class="rubric-btn rounded-xl border border-[#262A36] bg-[#161922] px-3 py-1.5 text-xs font-medium text-gray-400 transition hover:text-white">
+            Р2: Честно о лечении и 3D КТ
+          </button>
+          <button data-rubric="Р3: Живой врач и география" class="rubric-btn rounded-xl border border-[#262A36] bg-[#161922] px-3 py-1.5 text-xs font-medium text-gray-400 transition hover:text-white">
+            Р3: Живой врач и география
+          </button>
+        </div>
+      </div>
+
+      <!-- Сводка по статусам контент-плана -->
+      <div class="mb-5 grid grid-cols-3 gap-3 sm:max-w-md">
+        <div class="rounded-xl border border-[#262A36] bg-[#161922] px-3.5 py-2.5">
+          <div class="text-[11px] text-gray-400">Запланировано</div>
+          <div id="stat-planned" class="mt-0.5 font-mono text-base font-bold text-gray-200">0</div>
+        </div>
+        <div class="rounded-xl border border-[#262A36] bg-[#161922] px-3.5 py-2.5">
+          <div class="text-[11px] text-amber-400/90">Снято</div>
+          <div id="stat-filmed" class="mt-0.5 font-mono text-base font-bold text-amber-300">0</div>
+        </div>
+        <div class="rounded-xl border border-[#262A36] bg-[#161922] px-3.5 py-2.5">
+          <div class="text-[11px] text-emerald-400/90">Опубликовано</div>
+          <div id="stat-published" class="mt-0.5 font-mono text-base font-bold text-emerald-400">0</div>
+        </div>
+      </div>
+
+      <div id="content-plan-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <!-- Блоки дней 1-30 рендерятся через JS -->
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ВКЛАДКА 4: ПРОДУКТЫ, ГЕОГРАФИЯ И ТЗ CODEX                 -->
+    <!-- ========================================================= -->
+    <section id="tab-products" class="tab-content hidden fade-in">
+      <div class="mb-6">
+        <h2 class="text-lg font-bold text-white sm:text-xl">Продуктовая матрица, логистика приёма и ТЗ для Codex</h2>
+        <p class="mt-1 text-sm text-gray-400">
+          Ключевые направления монетизации, правила выездов и готовая команда для генерации локальной архитектуры проекта.
+        </p>
+      </div>
+
+      <!-- Продуктовая матрица -->
+      <div class="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <!-- Карточка 1 -->
+        <div class="rounded-2xl border border-violet-500/40 bg-[#161922] p-5 shadow-glow-card">
+          <div class="mb-3 flex items-center justify-between">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/15 text-violet-400">
+              <i data-lucide="sparkles" class="h-5 w-5"></i>
+            </span>
+            <span class="rounded-lg bg-violet-500/15 px-2.5 py-1 font-mono text-[11px] font-semibold text-violet-300">ЯДРО МАРЖИ</span>
+          </div>
+          <h3 class="text-base font-bold text-white">Брекеты и элайнеры</h3>
+          <p class="mt-2 text-xs leading-relaxed text-gray-400">
+            Полное ортодонтическое ведение. Индивидуальный подбор системы под клинический случай (опыт 5+ лет + база ЧЛХ).
+          </p>
+          <div class="mt-4 border-t border-[#232734] pt-3 text-xs font-medium text-violet-300">
+            Цель старта: 3–5 договоров / мес
+          </div>
+        </div>
+
+        <!-- Карточка 2 -->
+        <div class="rounded-2xl border border-[#262A36] bg-[#161922] p-5">
+          <div class="mb-3 flex items-center justify-between">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400">
+              <i data-lucide="smile" class="h-5 w-5"></i>
+            </span>
+            <span class="rounded-lg bg-sky-500/15 px-2.5 py-1 font-mono text-[11px] font-semibold text-sky-300">ПАРАЛЛЕЛЬНО</span>
+          </div>
+          <h3 class="text-base font-bold text-white">Косметология и ботокс</h3>
+          <p class="mt-2 text-xs leading-relaxed text-gray-400">
+            Ботулинотерапия, омоложение, работа с мышечным балансом и овалом лица в связке с врачебной анатомией.
+          </p>
+          <div class="mt-4 border-t border-[#232734] pt-3 text-xs font-medium text-sky-300">
+            Синергия «прикус + мягкие ткани»
+          </div>
+        </div>
+
+        <!-- Карточка 3 -->
+        <div class="rounded-2xl border border-amber-500/35 bg-[#161922] p-5">
+          <div class="mb-3 flex items-center justify-between">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
+              <i data-lucide="video" class="h-5 w-5"></i>
+            </span>
+            <span class="rounded-lg bg-amber-500/15 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-300">3 000 ₽</span>
+          </div>
+          <h3 class="text-base font-bold text-white">Онлайн-разбор 3D КТ</h3>
+          <p class="mt-2 text-xs leading-relaxed text-gray-400">
+            Видеозвонок 40–50 мин по снимку КТ: гипотеза лечения, сроки, цена, брекеты vs элайнеры, вопрос удаления зубов.
+          </p>
+          <div class="mt-4 border-t border-[#232734] pt-3 text-xs font-medium text-amber-300">
+            Фильтр + мост к очной установке
+          </div>
+        </div>
+
+        <!-- Карточка 4 -->
+        <div class="rounded-2xl border border-emerald-500/35 bg-[#161922] p-5">
+          <div class="mb-3 flex items-center justify-between">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
+              <i data-lucide="map-pin" class="h-5 w-5"></i>
+            </span>
+            <span class="rounded-lg bg-emerald-500/15 px-2.5 py-1 font-mono text-[11px] font-semibold text-emerald-300">ГЕОГРАФИЯ</span>
+          </div>
+          <h3 class="text-base font-bold text-white">Казань, Чебоксары, Выезды</h3>
+          <p class="mt-2 text-xs leading-relaxed text-gray-400">
+            База — клиники на проценте (свобода прайса и записи). Приезд пациентов из других городов или выезд Виктории при наборе 3–4+ чел.
+          </p>
+          <div class="mt-4 border-t border-[#232734] pt-3 text-xs font-medium text-emerald-300">
+            Лист ожидания на выезд (напр. Москва)
+          </div>
+        </div>
+      </div>
+
+      <!-- Блок ТЗ для Codex -->
+      <div class="rounded-2xl border border-[#262A36] bg-[#161922] p-5 sm:p-6">
+        <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex items-center gap-3">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400">
+              <i data-lucide="terminal" class="h-5 w-5"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-white">ТЗ для Codex (папка «Виктория Проект» на рабочем столе)</h3>
+              <p class="text-xs text-gray-400">Скопируйте промпт и отправьте в Codex через PowerShell / AG для развёртывания файлов</p>
+            </div>
+          </div>
+
+          <button
+            id="copy-codex-btn"
+            class="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-glow-purple transition hover:brightness-110 active:scale-95"
+          >
+            <i data-lucide="copy" class="h-4 w-4"></i>
+            <span>Скопировать ТЗ для Codex</span>
+          </button>
+        </div>
+
+        <pre id="codex-prompt-text" class="max-h-[420px] overflow-y-auto whitespace-pre-wrap rounded-xl border border-[#232734] bg-[#0B0D12] p-4 font-mono text-xs leading-relaxed text-gray-300">Работай строго внутри папки «Виктория Проект» на рабочем столе (если папки нет — создай её). Собери рабочую структуру проекта и обнови/создай базовые файлы без лишней воды:
+
+1. Создай папки (если ещё не созданы):
+   - 01_strategy_and_offer
+   - 02_content_plan_and_scripts
+   - 03_funnel_and_scripts_dm
+   - 04_landing_page
+   - 05_mindmap_and_notes
+
+2. В файле `01_strategy_and_offer/project_brief.md` зафиксируй актуальные вводные по проекту:
+   - Эксперт: Виктория — врач-ортодонт (опыт 5+ лет, брекеты и элайнеры), образование в челюстно-лицевой хирургии (ЧЛХ), параллельно развивает косметологию / эстетику лица (ботулотоксин, омоложение). Работает на проценте в клиниках в Казани и Чебоксарах (свобода по ценам и записи).
+   - География и формат: приём в Казани и Чебоксарах, приезд пациентов из других городов или выезды Виктории в другие города (например, Москву) одним днём при наборе 3–4+ пациентов.
+   - Текущая точка и цель: из Instagram заявок 0, поток идёт через сарафанку и немного клинику; на брекеты/элайнеры приходит ~1 пациент/мес. Стартовая цель — 3–5 новых пациентов/мес через проект и Instagram. Бюджет на старте — 0 ₽ (подключим позже).
+   - Онлайн-консультация по 3D КТ: стартовая стоимость 3 000 ₽. Формат: пациент присылает 3D КТ -> видеозвонок с Викторией. Разбирает ситуацию, задаёт вопросы, выдвигает гипотезу лечения, сроки и этапы (до установки, при носке, после снятия), примерную стоимость, плюсы/минусы брекетов и элайнеров (в т.ч. почему по случаю могут быть показаны брекеты вместо элайнеров), вопросы по удалению зубов. Очный визит — для доп. заметок, финального этапа перед установкой, оплаты и установки в клинике.
+   - Заявки и роли: приоритет — мессенджеры (и директ), затем запись в расписание клиники. Виктория — только приём + 1 съёмочный день на контент-план недели (дальше отложенный постинг). Пользователь + ИИ + Codex — стратегия, контент, монтаж, ведение, воронка, переписка/запись, сборка материалов и страниц.
+
+3. В файлах `02_content_plan_and_scripts/content_plan_30d.md` и `02_content_plan_and_scripts/content_plan_30d.csv` создай 30-дневный контент-план на базе 3 рубрик (Р1: «Лицо и прикус»; Р2: «Честно о лечении и 3D КТ»; Р3: «Живой врач и география»). Колонки: день, рубрика, тема/хук, формат, цель, статус.
+
+4. В файле `03_funnel_and_scripts_dm/funnel_and_dm_scripts.md` опиши воронку (Reels -> прогрев/сторис/кейсы -> мессенджеры/директ -> онлайн-консультация по 3D КТ за 3 000 ₽ по видеосвязи или запись в клинику в Казани/Чебоксарах / лист ожидания на выезд) и дай готовые шаблоны ответов в мессенджерах и директе.
+
+5. В файл `05_mindmap_and_notes/mindmap.mmd` запиши ментальную карту проекта в формате Mermaid (`mindmap`):
+ВИКТОРИЯ ПРОЕКТ
+  1. ЭКСПЕРТ
+    Ортодонт (опыт 5+ лет, брекеты и элайнеры)
+    Образование в челюстно-лицевой хирургии (ЧЛХ)
+    Косметология / эстетика лица (ботулотоксин, омоложение)
+    Личный бренд: личность и подход, не вывеска клиники
+  2. ПРОДУКТ И ГЕОГРАФИЯ
+    Ядро: брекеты и элайнеры (основная маржа)
+    Параллельно: эстетика лица / косметология
+    Вход / мост: онлайн-консультация по 3D КТ (3 000 ₽, видеозвонок)
+    Города: Казань и Чебоксары (приём на проценте в клиниках)
+    Приезд пациентов в Казань/Чебоксары или выезды Виктории (от 3-4 пациентов)
+  3. ВОРОНКА И РОСТ
+    Трафик: Reels (тесты хуков -> сериалы под подписку)
+    Прогрев: сторис, кейсы, снятие страхов, объяснение выбора систем/удалений
+    Заявки: мессенджеры и директ -> запись в клинику / онлайн-КТ / лист ожидания
+    Цель старта: 3-5 новых пациентов/мес (бюджет на продвижение на старте 0 ₽)
+  4. РОЛИ И ИНФРАСТРУКТУРА
+    Виктория: приём + 1 съёмочный день на контент недели
+    Пользователь + ИИ + Codex: стратегия, контент, монтаж, воронка, переписка, файлы и лендинг
+
+6. В папке `04_landing_page/` создай черновой адаптивный одностраничный сайт (`index.html`, `styles.css`, `script.js`) под Викторию: два направления (ортодонтия и эстетика лица), онлайн-консультация по 3D КТ (3 000 ₽, видеозвонок), города приёма (Казань, Чебоксары, приезд или выездной приём от 3–4 пациентов) и быстрый переход в мессенджеры для записи.
+
+После завершения выведи краткий список созданных/обновлённых файлов и их путей.</pre>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- МОДАЛЬНОЕ ОКНО ДЕТАЛЕЙ УЗЛА ВОРОНКИ                       -->
+  <!-- ========================================================= -->
+  <div id="node-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="modal-enter relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-violet-500/40 bg-[#161922] shadow-2xl">
+      <!-- Шапка модального окна -->
+      <div class="flex items-start justify-between gap-4 border-b border-[#232734] p-5 sm:p-6">
+        <div class="flex items-center gap-3.5">
+          <div id="modal-icon-box" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-500/20 text-violet-400">
+            <i id="modal-icon" data-lucide="layers" class="h-5 w-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="modal-step-badge" class="rounded-md bg-[#232734] px-2 py-0.5 font-mono text-[11px] font-semibold text-gray-300">ШАГ 01</span>
+              <span id="modal-tag" class="text-xs font-medium text-violet-400">Фундамент доверия</span>
+            </div>
+            <h3 id="modal-title" class="mt-1 text-lg font-bold text-white sm:text-xl">Заголовок узла</h3>
+          </div>
+        </div>
+        <button id="close-modal-btn" class="rounded-xl border border-[#2A2F3D] bg-[#1C202B] p-2 text-gray-400 transition hover:text-white">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <!-- Тело модального окна -->
+      <div class="space-y-5 overflow-y-auto p-5 sm:p-6">
+        <div>
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-gray-400">Суть и механика узла</h4>
+          <p id="modal-description" class="mt-2 text-sm leading-relaxed text-gray-200"></p>
+        </div>
+
+        <!-- Правила / Скрипт -->
+        <div class="rounded-xl border border-[#262A36] bg-[#0F1117] p-4">
+          <div class="mb-2 flex items-center gap-2 text-xs font-semibold text-violet-300">
+            <i data-lucide="message-square-code" class="h-4 w-4 text-violet-400"></i>
+            <span id="modal-script-title">Правила и рабочий скрипт</span>
+          </div>
+          <p id="modal-script-body" class="whitespace-pre-line text-xs leading-relaxed text-gray-300"></p>
+        </div>
+
+        <!-- Задачи по узлу -->
+        <div>
+          <h4 class="mb-2.5 text-xs font-semibold uppercase tracking-wider text-gray-400">Конкретные задачи по этому узлу</h4>
+          <ul id="modal-tasks-list" class="space-y-2">
+            <!-- Задачи рендерятся через JS -->
+          </ul>
+        </div>
+      </div>
+
+      <!-- Подвал модального окна -->
+      <div class="flex items-center justify-between border-t border-[#232734] bg-[#12151D] px-5 py-3.5 sm:px-6">
+        <span class="text-xs text-gray-400">Виктория Проект • Архитектура узла</span>
+        <button id="modal-done-btn" class="rounded-xl bg-violet-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-violet-500">
+          Понятно, закрыть
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT ЛОГИКА                                         -->
+  <!-- ========================================================= -->
+  <script>
+    // 1. ДАННЫЕ УЗЛОВ МАЙНД-КАРТЫ (ВКЛАДКА 1)
+    const funnelNodes = [
+      {
+        id: 'step-01',
+        step: 'ШАГ 01',
+        title: 'Личный бренд и Позиционирование',
+        shortDesc: 'Врач-ортодонт 5+ лет + база ЧЛХ + эстетика лица/ботокс. Люди идут на эксперта, а не на вывеску клиники.',
+        footerLink: 'Фундамент доверия и экспертизы',
+        icon: 'award',
+        colorClass: 'text-violet-400 bg-violet-500/15 border-violet-500/50',
+        footerColor: 'text-violet-400',
+        highlighted: true,
+        fullDescription: 'Пациент выбирает не безликую стоматологию с прайсом, а конкретного врача, которому доверяет лицо и здоровье. Уникальная комбинация: 5+ лет клинического опыта в ортодонтии (брекеты и элайнеры), фундаментальное образование в челюстно-лицевой хирургии (ЧЛХ) и эстетическая косметология (ботулинотерапия, омоложение).',
+        scriptTitle: 'Формула позиционирования в профиле и контенте',
+        scriptBody: '«Врач-ортодонт (5+ лет) с базой челюстно-лицевой хирургии + эстетика лица.\nСмотрю на лицо целиком: прикус, профиль, пропорции и мягкие ткани — без лишних процедур и навязывания».',
+        tasks: [
+          'Упаковать шапку профиля Instagram под два направления (ортодонтия + эстетика) и города приёма.',
+          'Собрать базу обезличенных кейсов «до/после» по брекетам, элайнерам и ботулинотерапии.',
+          'Оформить хайлайтс: «Обо мне и ЧЛХ», «Кейсы», «Разбор 3D КТ», «Брекеты vs Элайнеры», «Города и выезды».'
+        ]
+      },
+      {
+        id: 'step-02',
+        step: 'ШАГ 02',
+        title: 'Контент-завод Instagram',
+        shortDesc: '1 пакетный съёмочный день в неделю. Reels: тесты хуков → сериалы. Сторис и хайлайтс. Бюджет на старте 0 ₽.',
+        footerLink: 'Органический охват и прогрев',
+        icon: 'clapperboard',
+        colorClass: 'text-sky-400 bg-sky-500/15 border-[#262A36]',
+        footerColor: 'text-sky-400',
+        highlighted: false,
+        fullDescription: 'Контент строится без рекламного бюджета на старте за счёт регулярных Reels по методу тестирования хуков (разные заходы на одну боль пациента) и перевода удачных тем в постоянные сериалы-рубрики. Виктория выделяет 1 день в неделю на пакетную съёмку, дальше команда монтирует и ведёт отложенный постинг.',
+        scriptTitle: '3 опорные рубрики контент-завода',
+        scriptBody: '• Р1 «Лицо и прикус» — связь прикуса, профиля, овала лица и ботулинотерапии.\n• Р2 «Честно о лечении и 3D КТ» — сроки, цены, сравнение систем, показания к удалению зубов.\n• Р3 «Живой врач и география» — будни между Казанью и Чебоксарами, разбор пути пациента, анонсы выездов.',
+        tasks: [
+          'Провести аудит текущей страницы Виктории и 3–5 ключевых конкурентов (после получения ссылок).',
+          'Подготовить сценарные карточки на первый пакетный съёмочный день (7–10 коротких роликов).',
+          'Настроить регулярный выход Reels + связки в Stories с переводом в мессенджеры.'
+        ]
+      },
+      {
+        id: 'step-03',
+        step: 'ШАГ 03',
+        title: 'Мессенджеры и Direct',
+        shortDesc: 'Приоритетный приём заявок в мессенджерах и Direct, квалификация по городу и запросу, запись в расписание.',
+        footerLink: 'Точка захвата и квалификации',
+        icon: 'message-circle',
+        colorClass: 'text-indigo-400 bg-indigo-500/15 border-[#262A36]',
+        footerColor: 'text-indigo-400',
+        highlighted: false,
+        fullDescription: 'Весь трафик из Reels, Stories и шапки профиля направляется в мессенджеры (Telegram / WhatsApp — приоритет) и Direct. Команда берёт на себя быстрый первичный ответ, уточнение города и запроса пациента, а затем распределяет его по одному из 3 сценариев записи.',
+        scriptTitle: 'Скрипт первичной квалификации в мессенджере',
+        scriptBody: '«Здравствуйте! Спасибо за обращение к доктору Виктории.\nПодскажите, пожалуйста:\n1. Какой запрос для вас сейчас актуальнее — ортодонтия (брекеты / элайнеры) или эстетика лица?\n2. Из какого вы города (Казань, Чебоксары или другой город)?\nПодберём для вас самый удобный формат — очный приём или онлайн-разбор по 3D КТ».',
+        tasks: [
+          'Подключить и оформить рабочие мессенджеры (Telegram / WhatsApp) с быстрыми шаблонами ответов.',
+          'Создать мини-лендинг / визитку в шапку профиля с кнопками выбора города и направления.',
+          'Вести таблицу учёта заявок, статусов КТ и листа ожидания по выездным городам.'
+        ]
+      },
+      {
+        id: 'step-04',
+        step: 'ШАГ 04',
+        title: 'Онлайн-консультация по 3D КТ',
+        shortDesc: '3 000 ₽, видеозвонок 40–50 мин: разбор снимка, гипотеза лечения, сроки, цена, брекеты vs элайнеры, удаление зубов.',
+        footerLink: 'Фильтр и мост в лечение • 3 000 ₽',
+        icon: 'scan-face',
+        colorClass: 'text-amber-400 bg-amber-500/15 border-amber-500/35',
+        footerColor: 'text-amber-400',
+        highlighted: false,
+        fullDescription: 'Ступень предварительной монетизации и глубокого прогрева. Пациент заранее отправляет файл 3D КТ, после чего Виктория проводит видеозвонок: разбирает клиническую ситуацию, задаёт вопросы, выдвигает гипотезу лечения, объясняет этапы (до установки, при носке, после снятия), бюджет, плюсы/минусы брекетов и элайнеров и необходимость удаления зубов.',
+        scriptTitle: 'Чек-лист структуры видеозвонка по 3D КТ (3 000 ₽)',
+        scriptBody: '1. Разбор текущего состояния по 3D КТ + вопросы по жалобам и ожиданиям.\n2. Клиническая гипотеза: что нужно исправить и почему.\n3. Выбор системы: брекеты или элайнеры (честное объяснение, если капы не решат случай).\n4. Вопрос удаления зубов (до / в процессе / после) и ориентировочные сроки + стоимость.',
+        tasks: [
+          'Подготовить короткую памятку для пациента: как правильно выгрузить и прислать файл 3D КТ перед звонком.',
+          'Закрепить регламент оплаты (3 000 ₽) и бронирования слота видеозвонка.',
+          'После онлайн-разбора переводить пациента на запись очного приёма в клинику.'
+        ]
+      },
+      {
+        id: 'step-05',
+        step: 'ШАГ 05',
+        title: 'Очный приём и Выезды',
+        shortDesc: 'Казань и Чебоксары — клиники на проценте, приезд иногородних или выездной день от 3–4 пациентов, например в Москву.',
+        footerLink: 'Клиническая реализация',
+        icon: 'map-pinned',
+        colorClass: 'text-emerald-400 bg-emerald-500/15 border-[#262A36]',
+        footerColor: 'text-emerald-400',
+        highlighted: false,
+        fullDescription: 'Гибкая география работы: базовый очный приём проходит в клиниках Казани и Чебоксар (работа на проценте со свободой по ценам и графику). Иногородние пациенты приезжают в Казань/Чебоксары на диагностику и установку, а при наборе пула от 3–4 пациентов в другом городе (например, в Москве) Виктория организует однодневный выездной приём.',
+        scriptTitle: 'Логика маршрутизации пациентов по географии',
+        scriptBody: '• Казань / Чебоксары → прямая запись на очный приём или предварительный разбор КТ.\n• Другой город (1 пациент) → онлайн-консультация 3D КТ → приезд в Казань/Чебоксары на установку.\n• Другой город (пул 3–4+ чел, напр. Москва) → фиксация в листе ожидания и организация выездного дня.',
+        tasks: [
+          'Синхронизировать свободные окна расписания в клиниках Казани и Чебоксар.',
+          'Завести сегментированный лист ожидания по городам (Москва и др.) для сбора групп от 3–4 человек.',
+          'Упаковать кейс/пост о том, как проходит лечение для пациентов из других городов.'
+        ]
+      },
+      {
+        id: 'step-06',
+        step: 'ШАГ 06',
+        title: 'Цель запуска: 3–5 пациентов/мес',
+        shortDesc: 'Рост с ~1 до 3–5 новых договоров на брекеты/элайнеры в месяц + параллельное развитие косметологии.',
+        footerLink: 'Целевая экономика проекта',
+        icon: 'trending-up',
+        colorClass: 'text-fuchsia-400 bg-fuchsia-500/15 border-[#262A36]',
+        footerColor: 'text-fuchsia-400',
+        highlighted: false,
+        fullDescription: 'Точка «А»: ~1 новый пациент в месяц на брекеты/элайнеры по сарафанке и 0 заявок из Instagram. Стартовая цель: выйти на стабильные 3–5 новых пациентов в месяц на ортодонтическое лечение за счёт связки «Reels → Мессенджеры → 3D КТ / Очный приём», параллельно загружая слоты по эстетике лица и реинвестируя часть выручки в трафик.',
+        scriptTitle: 'Ключевые метрики контроля каждую неделю',
+        scriptBody: '• Охваты и досмотры тестовых Reels (поиск лучших хуков).\n• Количество обращений в мессенджеры / Direct.\n• Количество проведённых онлайн-консультаций по 3D КТ (3 000 ₽).\n• Количество очных консультаций и заключённых договоров на брекеты/элайнеры.',
+        tasks: [
+          'Зафиксировать базовую таблицу аналитики (воронка по неделям и месяцам).',
+          'После первых оплат с проекта выделить тестовый бюджет на масштабирование лучших Reels.',
+          'Собрать отзывы и видео-впечатления первых новых пациентов для усиления доверия.'
+        ]
+      }
+    ];
+
+    // 1B. ДАННЫЕ ВЕТВИСТОЙ XMIND-КАРТЫ (ВКЛАДКА XMIND)
+    const xmindTreeData = {
+      id: 'root-victoria',
+      title: 'ВИКТОРИЯ ПРОЕКТ',
+      subtitle: 'Личный бренд врача • Ортодонтия + Эстетика • Казань / Чебоксары / Выезды',
+      details: 'Единая система развития личного бренда Виктории: органический рост через Reels, квалификация заявок в мессенджерах, платный разбор 3D КТ за 3 000 ₽ и выход на 3–5 новых договоров на брекеты/элайнеры в месяц без рекламного бюджета на старте.',
+      keyPoint: 'Фокус: человек идёт на врача и его подход, а не на вывеску клиники. 1 съёмочный день в неделю закрывает контент-сетку.',
+      taskIds: ['t1', 't2', 't8'],
+      branches: [
+        {
+          id: 'branch-1',
+          title: '1. ЭКСПЕРТ И БРЕНД',
+          accent: 'violet',
+          summary: 'Врач-ортодонт 5+ лет с базой ЧЛХ и параллельной косметологией/эстетикой лица. Личность и врачебная честность важнее вывески.',
+          keyPoint: 'Связка «прикус + профиль + мягкие ткани» даёт сильную экспертизу и высокое доверие.',
+          taskIds: ['t2', 't3', 't4', 't6'],
+          children: [
+            {
+              id: 'b1-c1',
+              title: 'Ортодонт (опыт 5+ лет, брекеты и элайнеры)',
+              summary: 'Практический опыт более 5 лет, работа с различными брекет-системами и элайнерами, большое число довольных пациентов («на совесть»).',
+              keyPoint: 'Основная маржа проекта строится вокруг ортодонтического ведения.',
+              taskIds: ['t6']
+            },
+            {
+              id: 'b1-c2',
+              title: 'Образование в ЧЛХ',
+              summary: 'Фундаментальное образование в челюстно-лицевой хирургии помогает глубоко оценивать костные структуры, прикус, профиль и показания к удалению зубов.',
+              keyPoint: 'Сильный аргумент экспертности при сложных случаях и разборе 3D КТ.',
+              taskIds: ['t3']
+            },
+            {
+              id: 'b1-c3',
+              title: 'Косметология и эстетика лица (ботулотоксин, омоложение)',
+              summary: 'Направление развивается параллельно с ортодонтией: ботулотоксин, омоложение и гармонизация лица с опорой на анатомию.',
+              keyPoint: 'Взаимное усиление двух направлений без ухода из косметологии.',
+              taskIds: ['t3', 't4']
+            },
+            {
+              id: 'b1-c4',
+              title: 'Личный бренд: личность и подход, а не вывеска клиники',
+              summary: 'Люди выбирают конкретного специалиста со своим взглядом, ценностями и бережным подходом; клиника — площадка приёма.',
+              keyPoint: 'Упаковка профиля и сторис строятся вокруг Виктории как эксперта и человека.',
+              taskIds: ['t2', 't3', 't4']
+            }
+          ]
+        },
+        {
+          id: 'branch-2',
+          title: '2. ПРОДУКТ И ГЕОГРАФИЯ',
+          accent: 'amber',
+          summary: 'Ядро — брекеты/элайнеры, параллельно — эстетика лица, вход — онлайн-консультация по 3D КТ (3 000 ₽), приём в Казани/Чебоксарах и выезды от 3–4 чел.',
+          keyPoint: 'Онлайн-консультация по 3D КТ фильтрует запросы и ведёт к очной установке.',
+          taskIds: ['t5', 't13', 't14'],
+          children: [
+            {
+              id: 'b2-c1',
+              title: 'Ядро: брекеты и элайнеры (основная маржа)',
+              summary: 'Главный маржинальный продукт — ортодонтическое лечение с честным подбором системы под клинический случай.',
+              keyPoint: 'Если по случаю нужны брекеты вместо элайнеров — врач честно объясняет почему.',
+              taskIds: ['t6']
+            },
+            {
+              id: 'b2-c2',
+              title: 'Параллельно: эстетика лица / косметология',
+              summary: 'Равномерное развитие эстетического блока (ботулотоксин, омоложение) рядом с ортодонтией.',
+              keyPoint: 'Дополнительный поток обращений и расширение точек касания с аудиторией.',
+              taskIds: ['t3']
+            },
+            {
+              id: 'b2-c3',
+              title: 'Вход: онлайн-консультация по 3D КТ (3 000 ₽)',
+              summary: 'Оплата через бота (напр. BotFather/Tribot) или платёжный шлюз → анкета (ФИО, возраст, телефон, желаемая дата или согласование) → ссылка на 3D КТ в облаке (Google Диск / Яндекс.Облако) → видеозвонок с Викторией.',
+              keyPoint: 'Разбор снимка, гипотеза лечения, сроки/этапы, цена, брекеты vs элайнеры, удаление зубов; очный визит — для заметок, оплаты и установки.',
+              taskIds: ['t13']
+            },
+            {
+              id: 'b2-c4',
+              title: 'Города: Казань и Чебоксары + приезд или выезды (3–4+ чел)',
+              summary: 'Работа на проценте в клиниках Казани и Чебоксар (свобода цены и записи). Иногородние могут приехать в Казань/Чебоксары или попасть на однодневный выезд Виктории (напр. в Москву) при наборе 3–4+ пациентов.',
+              keyPoint: 'Нет выезда ради 1 человека — сначала собираем пул записей в городе.',
+              taskIds: ['t5', 't14']
+            }
+          ]
+        },
+        {
+          id: 'branch-3',
+          title: '3. ВОРОНКА И РОСТ',
+          accent: 'sky',
+          summary: 'Reels (тесты хуков → сериалы) → сторис, кейсы и снятие страхов → мессенджеры/директ → запись / онлайн-КТ / лист ожидания. Цель: 3–5 пациентов/мес при бюджете 0 ₽.',
+          keyPoint: 'Старт с 0 ₽ на рекламе; бюджет подключаем после проверки связок.',
+          taskIds: ['t7', 't9', 't10', 't11', 't12', 't15'],
+          children: [
+            {
+              id: 'b3-c1',
+              title: 'Трафик: Reels (тесты хуков → сериалы под подписку)',
+              summary: 'Тестируем разные хуки и заходы на боли аудитории, а удачные темы превращаем в постоянные рубрики/серии для подписки.',
+              keyPoint: 'Фокус на досмотры, сохранения и переходы в профиль/мессенджеры.',
+              taskIds: ['t7', 't9', 't11']
+            },
+            {
+              id: 'b3-c2',
+              title: 'Прогрев: сторис, кейсы, страхи, выбор систем и удалений',
+              summary: 'В сторис и хайлайтс разбираем реальные кейсы, отвечаем на страхи (боль, сроки, цена) и объясняем выбор брекетов/элайнеров и удаление зубов.',
+              keyPoint: 'Снимаем возражения до записи на консультацию.',
+              taskIds: ['t4', 't10']
+            },
+            {
+              id: 'b3-c3',
+              title: 'Заявки: мессенджеры и директ → запись / КТ / лист ожидания',
+              summary: 'Люди пишут в мессенджеры или директ → квалифицируем город и задачу → направляем на онлайн-КТ (3 000 ₽), в клинику в Казани/Чебоксарах или в лист ожидания выезда.',
+              keyPoint: 'Единый понятный маршрут без потери лидов.',
+              taskIds: ['t12', 't13', 't14']
+            },
+            {
+              id: 'b3-c4',
+              title: 'Цель: 3–5 новых пациентов/мес (бюджет на старте 0 ₽)',
+              summary: 'Рост с ~1 нового ортодонтического пациента в месяц до 3–5 новых пациентов в месяц через органику и воронку; рекламу подключаем позже.',
+              keyPoint: 'Контроль конверсии из переписки в 3D КТ и очный договор.',
+              taskIds: ['t15']
+            }
+          ]
+        },
+        {
+          id: 'branch-4',
+          title: '4. РОЛИ И ИНФРАСТРУКТУРА',
+          accent: 'emerald',
+          summary: 'Виктория — приём + 1 съёмочный день на неделю. Ты + ИИ + Codex — стратегия, контент, монтаж, воронка, переписка, сайт и папка «Виктория Проект».',
+          keyPoint: 'Вся операционка по контенту и сборке разгружает врача во время приёмов.',
+          taskIds: ['t1', 't5', 't8', 't9', 't12'],
+          children: [
+            {
+              id: 'b4-c1',
+              title: 'Виктория: приём + 1 съёмочный день на контент недели',
+              summary: 'Виктория фокусируется на приёме пациентов и онлайн-консультациях, выделяя 1 день на пакетную съёмку контента на неделю вперёд.',
+              keyPoint: 'Далее публикации идут через отложенный постинг.',
+              taskIds: ['t8', 't13']
+            },
+            {
+              id: 'b4-c2',
+              title: 'Ты + ИИ + Codex: стратегия, контент, воронка, переписка и папка «Виктория Проект»',
+              summary: 'Сбор стратегии, сценариев, монтажа, ведения, переписки/записи, сайта и файлов в папке «Виктория Проект» на рабочем столе (через PowerShell / AG с Codex).',
+              keyPoint: 'Единый каркас, который можно масштабировать и на будущие проекты.',
+              taskIds: ['t1', 't5', 't9', 't12']
+            }
+          ]
+        }
+      ]
+    };
+
+    // 2. ДАННЫЕ ЧЕК-ЛИСТА (ВКЛАДКА 2)
+    const checklistStages = [
+      {
+        stageId: 'stage-1',
+        title: 'Этап 1: Упаковка и цифровая инфраструктура',
+        subtitle: 'Подготовка профиля, посадочной страницы, скриптов и папки проекта',
+        tasks: [
+          { id: 't1', text: 'Развернуть структуру файлов и папок «Виктория Проект» через Codex', owner: 'Команда и Codex' },
+          { id: 't2', text: 'Получить ссылку на Instagram Виктории, конкурентов и статистику кейсов', owner: 'Виктория' },
+          { id: 't3', text: 'Переупаковать шапку профиля Instagram (ортодонтия + ЧЛХ + эстетика, Казань/Чебоксары)', owner: 'Команда и Codex' },
+          { id: 't4', text: 'Собрать 5 папок хайлайтс: Кейсы, Разбор 3D КТ 3 000 ₽, Брекеты vs Элайнеры, Города, Обо мне', owner: 'Команда и Codex' },
+          { id: 't5', text: 'Собрать и опубликовать адаптивный одностраничный сайт-визитку со ссылками на мессенджеры', owner: 'Команда и Codex' },
+          { id: 't6', text: 'Подготовить обезличенные фото «до/после» и примеры 3D КТ для прогрева и кейсов', owner: 'Виктория' }
+        ]
+      },
+      {
+        stageId: 'stage-2',
+        title: 'Этап 2: Контент-машина и сплит-тесты',
+        subtitle: 'Пакетные съёмки раз в неделю и тестирование хуков в Reels',
+        tasks: [
+          { id: 't7', text: 'Утвердить сценарии на первую пакетную съёмку (рубрики Р1, Р2, Р3)', owner: 'Команда и Codex' },
+          { id: 't8', text: 'Провести 1-й пакетный съёмочный день (записать пул роликов на неделю вперёд)', owner: 'Виктория' },
+          { id: 't9', text: 'Смонтировать первую партию Reels с динамичными титрами и триггерными хуками', owner: 'Команда и Codex' },
+          { id: 't10', text: 'Запустить отложенный постинг Reels и прогревающие связки в Stories на 14 дней', owner: 'Команда и Codex' },
+          { id: 't11', text: 'Протестировать минимум 5 разных хуков на тему «Брекеты vs Элайнеры» и «Овал лица и прикус»', owner: 'Команда и Codex' }
+        ]
+      },
+      {
+        stageId: 'stage-3',
+        title: 'Этап 3: Воронка, заявки и аналитика',
+        subtitle: 'Обработка обращений, онлайн-разборы 3D КТ и выход на 3–5 пациентов/мес',
+        tasks: [
+          { id: 't12', text: 'Внедрить скрипты квалификации заявок в мессенджерах и Direct', owner: 'Команда и Codex' },
+          { id: 't13', text: 'Запустить приём заявок на платную онлайн-консультацию по 3D КТ (3 000 ₽)', owner: 'Виктория' },
+          { id: 't14', text: 'Открыть лист ожидания на выездной день (Москва и другие города при наборе 3–4+ чел)', owner: 'Команда и Codex' },
+          { id: 't15', text: 'Провести аудит воронки по итогам 30 дней и выделить бюджет на масштабирование лучших Reels', owner: 'Команда и Codex' }
+        ]
+      }
+    ];
+
+    // 3. ДАННЫЕ КОНТЕНТ-ПЛАНА НА 30 ДНЕЙ (ВКЛАДКА 3)
+    const contentPlanItems = [
+      {
+        id: 'cp-1',
+        days: 'Дни 1–3',
+        rubric: 'Р1: Лицо и прикус',
+        hook: '«Почему овал лица "поплыл" до 35 лет: при чём тут прикус и кости челюсти?»',
+        format: 'Reels (говорящая голова + схема) + сторис-разбор',
+        goal: 'Показать экспертность врача-ортодонта с базой ЧЛХ, зацепить аудиторию эстетики.',
+        defaultStatus: 'Запланировано'
+      },
+      {
+        id: 'cp-2',
+        days: 'Дни 4–6',
+        rubric: 'Р2: Честно о лечении и 3D КТ',
+        hook: '«Брекеты или элайнеры: почему я честно отговариваю некоторых пациентов от кап?»',
+        format: 'Reels с примерами клинических случаев + опрос в сторис',
+        goal: 'Сформировать доверие за счёт честности врача и перевести в диалог.',
+        defaultStatus: 'Запланировано'
+      },
+      {
+        id: 'cp-3',
+        days: 'Дни 7–9',
+        rubric: 'Р3: Живой врач и география',
+        hook: '«Один день врача между Казанью и Чебоксарами: как устроен мой приём и запись?»',
+        format: 'Динамичный мини-влог + закрепление локаций',
+        goal: 'Познакомить с личностью Виктории и чётко обозначить города приёма.',
+        defaultStatus: 'Запланировано'
+      },
+      {
+        id: 'cp-4',
+        days: 'Дни 10–12',
+        rubric: 'Р1: Лицо и прикус',
+        hook: '«Ботокс при бруксизме и спазме жевательных мышц: спасение зубов или временная маска?»',
+        format: 'Экспертный Reels + разбор в хайлайтс',
+        goal: 'Соединить ортодонтию и косметологию в единую систему заботы о лице.',
+        defaultStatus: 'Запланировано'
+      },
+      {
+        id: 'cp-5',
+        days: 'Дни 13–15',
+        rubric: 'Р2: Честно о лечении и 3D КТ',
+        hook: '«Что на самом деле показывает 3D КТ зубов? Разбираю реальный снимок за 40 минут»',
+        format: 'Скринкаст разбора КТ + сторис-воронка',
+        goal: 'Прямая продажа онлайн-консультации по 3D КТ за 3 000 ₽.',
+        defaultStatus: 'Запланировано'
+      },
+      {
+        id: 'cp-6',
+        days: 'Дни 16–18',
+        rubric: 'Р3: Живой врач и география',
+        hook: '«Выездной приём в Москве и других городах: как попасть ко мне без перелёта в Казань?»',
+        format: 'Разговорный Reels + анкета предзаписи',
+        goal: 'Собрать пул от 3–4 пациентов в лист ожидания на однодневный выезд.',
+        defaultStatus: 'Запланировано'
+      },
+      {
+        id: 'cp-7',
+        days: 'Дни 19–21',
+        rubric: 'Р1: Лицо и прикус',
+        hook: '«Как удаление зубов без показаний меняет профиль лица: взгляд челюстно-лицевого хирурга»',
+        format: 'Разбор профилей до/после + ответы на страхи',
+        goal: 'Отработать главный страх пациентов перед ортодонтией и показать глубину подхода.',
+        defaultStatus: 'Запланировано'
+      },
+      {
+        id: 'cp-8',
+        days: 'Дни 22–24',
+        rubric: 'Р2: Честно о лечении и 3D КТ',
+        hook: '«Сколько РЕАЛЬНО стоит исправление прикуса и из чего складываются этапы от А до Я»',
+        format: 'Инфографика + видео-разбор этапов',
+        goal: 'Снять барьер неизвестности по бюджету и срокам ношения.',
+        defaultStatus: 'Запланировано'
+      },
+      {
+        id: 'cp-9',
+        days: 'Дни 25–27',
+        rubric: 'Р3: Живой врач и география',
+        hook: '«Пациенты, которые приезжают на приём в Казань из других городов: как строится график?»',
+        format: 'История пути пациента + сторис-кейс',
+        goal: 'Показать, что расстояние не мешает лечиться у сильного специалиста.',
+        defaultStatus: 'Запланировано'
+      },
+      {
+        id: 'cp-10',
+        days: 'Дни 28–30',
+        rubric: 'Р2: Честно о лечении и 3D КТ',
+        hook: '«3 ошибки перед установкой брекетов, которые затягивают лечение на лишний год»',
+        format: 'Чек-лист в Reels + призыв в мессенджер',
+        goal: 'Закрыть месяц призывом на диагностику 3D КТ и запись в окна следующего месяца.',
+        defaultStatus: 'Запланировано'
+      }
+    ];
+
+    // =========================================================
+    // СОСТОЯНИЕ И LOCALSTORAGE
+    // =========================================================
+    const STORAGE_KEY_TASKS = 'victoria_project_tasks_v1';
+    const STORAGE_KEY_CONTENT = 'victoria_project_content_v1';
+    const STORAGE_KEY_XMIND_COLLAPSED = 'victoria_project_xmind_collapsed_v1';
+
+    let completedTasks = JSON.parse(localStorage.getItem(STORAGE_KEY_TASKS) || '{}');
+    let contentStatuses = JSON.parse(localStorage.getItem(STORAGE_KEY_CONTENT) || '{}');
+    let collapsedBranches = JSON.parse(localStorage.getItem(STORAGE_KEY_XMIND_COLLAPSED) || '{}');
+    let selectedXmindNodeId = 'root-victoria';
+    let xmindZoom = 1;
+    let currentOwnerFilter = 'all';
+    let currentRubricFilter = 'all';
+
+    // Вспомогательная функция уведомления
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      toastMsg.textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2600);
+    }
+
+    // Обновление прогресс-бара в шапке
+    function updateHeaderProgress() {
+      const allTasks = checklistStages.flatMap(s => s.tasks);
+      const total = allTasks.length;
+      const done = allTasks.filter(t => completedTasks[t.id]).length;
+      const percent = total === 0 ? 0 : Math.round((done / total) * 100);
+
+      document.getElementById('progress-percent').textContent = `${percent}%`;
+      document.getElementById('progress-bar').style.width = `${percent}%`;
+      document.getElementById('progress-count').textContent = `${done} из ${total}`;
+    }
+
+    // =========================================================
+    // РЕНДЕР ВКЛАДКИ 1: МАЙНД-КАРТА ВОРОНКИ
+    // =========================================================
+    function renderMindmapNodes() {
+      const grid = document.getElementById('nodes-grid');
+      grid.innerHTML = funnelNodes.map(node => {
+        const borderClass = node.highlighted
+          ? 'border-violet-500/65 shadow-glow-purple'
+          : 'border-[#262A36] hover:border-violet-500/40';
+
+        return `
+          <div
+            onclick="openNodeModal('${node.id}')"
+            class="group relative flex cursor-pointer flex-col justify-between rounded-2xl border ${borderClass} bg-[#161922] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1B1F2B] sm:p-6"
+          >
+            <div>
+              <div class="mb-4 flex items-center justify-between gap-3">
+                <div class="flex h-11 w-11 items-center justify-center rounded-xl ${node.colorClass.split(' ').slice(0, 2).join(' ')}">
+                  <i data-lucide="${node.icon}" class="h-5 w-5"></i>
+                </div>
+                <span class="rounded-lg border border-[#2A2F3D] bg-[#1E222E] px-2.5 py-1 font-mono text-[11px] font-semibold tracking-wider text-gray-300">
+                  ${node.step}
+                </span>
+              </div>
+
+              <h3 class="text-base font-bold text-white transition group-hover:text-violet-200 sm:text-lg">
+                ${node.title}
+              </h3>
+              <p class="mt-2 text-xs leading-relaxed text-gray-400 sm:text-sm">
+                ${node.shortDesc}
+              </p>
+            </div>
+
+            <div class="mt-5 flex items-center justify-between border-t border-[#222634] pt-3.5 text-xs font-medium ${node.footerColor}">
+              <span>${node.footerLink}</span>
+              <i data-lucide="arrow-right" class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"></i>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // Модальное окно узла
+    function openNodeModal(nodeId) {
+      const node = funnelNodes.find(n => n.id === nodeId);
+      if (!node) return;
+
+      document.getElementById('modal-step-badge').textContent = node.step;
+      document.getElementById('modal-tag').textContent = node.footerLink;
+      document.getElementById('modal-title').textContent = node.title;
+      document.getElementById('modal-description').textContent = node.fullDescription;
+      document.getElementById('modal-script-title').textContent = node.scriptTitle;
+      document.getElementById('modal-script-body').textContent = node.scriptBody;
+
+      const iconEl = document.getElementById('modal-icon');
+      iconEl.setAttribute('data-lucide', node.icon);
+
+      const tasksList = document.getElementById('modal-tasks-list');
+      tasksList.innerHTML = node.tasks.map(task => `
+        <li class="flex items-start gap-2.5 rounded-xl border border-[#232734] bg-[#12151D] px-3.5 py-2.5 text-xs leading-relaxed text-gray-200">
+          <i data-lucide="check-circle-2" class="mt-0.5 h-4 w-4 shrink-0 text-violet-400"></i>
+          <span>${task}</span>
+        </li>
+      `).join('');
+
+      const modal = document.getElementById('node-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeNodeModal() {
+      const modal = document.getElementById('node-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================
+    // РЕНДЕР ВКЛАДКИ 2: ЭТАПЫ РЕАЛИЗАЦИИ (ЧЕК-ЛИСТ)
+    // =========================================================
+    function renderChecklist() {
+      const container = document.getElementById('checklist-container');
+      container.innerHTML = checklistStages.map(stage => {
+        const filteredTasks = stage.tasks.filter(t =>
+          currentOwnerFilter === 'all' ? true : t.owner === currentOwnerFilter
+        );
+
+        if (filteredTasks.length === 0) return '';
+
+        const stageDone = filteredTasks.filter(t => completedTasks[t.id]).length;
+
+        return `
+          <div class="rounded-2xl border border-[#262A36] bg-[#161922] p-5 sm:p-6">
+            <div class="mb-4 flex flex-col gap-2 border-b border-[#232734] pb-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 class="text-base font-bold text-white sm:text-lg">${stage.title}</h3>
+                <p class="mt-0.5 text-xs text-gray-400">${stage.subtitle}</p>
+              </div>
+              <span class="w-fit rounded-lg bg-[#202432] px-3 py-1 font-mono text-xs font-semibold text-violet-300">
+                ${stageDone} / ${filteredTasks.length}
+              </span>
+            </div>
+
+            <div class="space-y-2.5">
+              ${filteredTasks.map(task => {
+                const isDone = !!completedTasks[task.id];
+                const ownerBadgeStyle = task.owner === 'Виктория'
+                  ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
+                  : 'border-indigo-500/30 bg-indigo-500/10 text-indigo-300';
+
+                return `
+                  <label class="flex cursor-pointer items-start justify-between gap-3 rounded-xl border ${isDone ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-[#232734] bg-[#12151D] hover:border-[#32384A]'} p-3.5 transition">
+                    <div class="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        ${isDone ? 'checked' : ''}
+                        onchange="toggleTask('${task.id}')"
+                        class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-gray-600 bg-[#1C202B] text-violet-600 focus:ring-violet-500"
+                      />
+                      <span class="text-xs leading-relaxed sm:text-sm ${isDone ? 'text-gray-400 line-through' : 'text-gray-200'}">
+                        ${task.text}
+                      </span>
+                    </div>
+                    <span class="shrink-0 rounded-lg border ${ownerBadgeStyle} px-2.5 py-0.5 text-[11px] font-medium">
+                      ${task.owner}
+                    </span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updateHeaderProgress();
+    }
+
+    function toggleTask(taskId) {
+      completedTasks[taskId] = !completedTasks[taskId];
+      localStorage.setItem(STORAGE_KEY_TASKS, JSON.stringify(completedTasks));
+      renderChecklist();
+      renderXmindInspector();
+      renderXmindBoard();
+    }
+
+    // =========================================================
+    // РЕНДЕР ВКЛАДКИ 3: КОНТЕНТ-ПЛАН НА 30 ДНЕЙ
+    // =========================================================
+    const statusCycle = ['Запланировано', 'Снято', 'Опубликовано'];
+
+    function renderContentPlan() {
+      const grid = document.getElementById('content-plan-grid');
+      if (!grid) return;
+
+      let plannedCount = 0;
+      let filmedCount = 0;
+      let publishedCount = 0;
+
+      contentPlanItems.forEach(item => {
+        const st = contentStatuses[item.id] || item.defaultStatus;
+        if (st === 'Запланировано') plannedCount++;
+        else if (st === 'Снято') filmedCount++;
+        else if (st === 'Опубликовано') publishedCount++;
+      });
+
+      const statPlanned = document.getElementById('stat-planned');
+      const statFilmed = document.getElementById('stat-filmed');
+      const statPublished = document.getElementById('stat-published');
+      if (statPlanned) statPlanned.textContent = plannedCount;
+      if (statFilmed) statFilmed.textContent = filmedCount;
+      if (statPublished) statPublished.textContent = publishedCount;
+
+      const filtered = contentPlanItems.filter(item =>
+        currentRubricFilter === 'all' ? true : item.rubric === currentRubricFilter
+      );
+
+      grid.innerHTML = filtered.map(item => {
+        const status = contentStatuses[item.id] || item.defaultStatus;
+
+        let statusBadge = 'border-[#2E3446] bg-[#1E2330] text-gray-300';
+        if (status === 'Снято') {
+          statusBadge = 'border-amber-500/40 bg-amber-500/15 text-amber-300';
+        } else if (status === 'Опубликовано') {
+          statusBadge = 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300';
+        }
+
+        let rubricColor = 'text-violet-300 bg-violet-500/10 border-violet-500/30';
+        if (item.rubric.startsWith('Р2')) {
+          rubricColor = 'text-amber-300 bg-amber-500/10 border-amber-500/30';
+        } else if (item.rubric.startsWith('Р3')) {
+          rubricColor = 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30';
+        }
+
+        return `
+          <div class="flex flex-col justify-between rounded-2xl border border-[#262A36] bg-[#161922] p-5 transition hover:border-[#343A4C]">
+            <div>
+              <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="rounded-lg bg-[#202432] px-2.5 py-1 font-mono text-xs font-bold text-white">
+                    ${item.days}
+                  </span>
+                  <span class="rounded-lg border ${rubricColor} px-2.5 py-1 text-[11px] font-medium">
+                    ${item.rubric}
+                  </span>
+                </div>
+
+                <button
+                  onclick="cycleContentStatus('${item.id}')"
+                  title="Нажмите, чтобы переключить статус"
+                  class="inline-flex items-center gap-1.5 rounded-lg border ${statusBadge} px-2.5 py-1 text-[11px] font-semibold transition hover:brightness-110 active:scale-95"
+                >
+                  <span>${status}</span>
+                  <i data-lucide="refresh-cw" class="h-3 w-3 opacity-75"></i>
+                </button>
+              </div>
+
+              <h4 class="text-sm font-bold leading-snug text-white sm:text-base">
+                ${item.hook}
+              </h4>
+
+              <div class="mt-3 space-y-1.5 text-xs text-gray-400">
+                <div><span class="font-medium text-gray-300">Формат:</span> ${item.format}</div>
+                <div><span class="font-medium text-gray-300">Цель:</span> ${item.goal}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function cycleContentStatus(itemId) {
+      const item = contentPlanItems.find(i => i.id === itemId);
+      if (!item) return;
+      const current = contentStatuses[itemId] || item.defaultStatus;
+      const nextIdx = (statusCycle.indexOf(current) + 1) % statusCycle.length;
+      contentStatuses[itemId] = statusCycle[nextIdx];
+      localStorage.setItem(STORAGE_KEY_CONTENT, JSON.stringify(contentStatuses));
+      renderContentPlan();
+    }
+
+    // =========================================================
+    // РЕНДЕР ВКЛАДКИ XMIND КАРТА (ВЕТВИСТАЯ ДОСКА + ИНСПЕКТОР)
+    // =========================================================
+    function getAllXmindNodesFlat() {
+      const list = [];
+      const rootMeta = {
+        ...xmindTreeData,
+        branchTitle: 'Центр проекта',
+        accent: 'violet',
+        isRoot: true,
+        isBranch: false
+      };
+      list.push(rootMeta);
+
+      xmindTreeData.branches.forEach(branch => {
+        list.push({
+          ...branch,
+          branchTitle: branch.title,
+          isRoot: false,
+          isBranch: true
+        });
+        (branch.children || []).forEach(child => {
+          list.push({
+            ...child,
+            branchTitle: branch.title,
+            accent: branch.accent,
+            isRoot: false,
+            isBranch: false
+          });
+        });
+      });
+      return list;
+    }
+
+    function getBranchPalette(accent) {
+      const palettes = {
+        violet: {
+          border: 'border-violet-500/50 hover:border-violet-400',
+          activeRing: 'ring-2 ring-violet-400/70 border-violet-400 bg-violet-950/35',
+          badge: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
+          stroke: '#8B5CF6',
+          dot: 'bg-violet-400'
+        },
+        amber: {
+          border: 'border-amber-500/45 hover:border-amber-400',
+          activeRing: 'ring-2 ring-amber-400/70 border-amber-400 bg-amber-950/30',
+          badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+          stroke: '#F59E0B',
+          dot: 'bg-amber-400'
+        },
+        sky: {
+          border: 'border-sky-500/45 hover:border-sky-400',
+          activeRing: 'ring-2 ring-sky-400/70 border-sky-400 bg-sky-950/30',
+          badge: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+          stroke: '#38BDF8',
+          dot: 'bg-sky-400'
+        },
+        emerald: {
+          border: 'border-emerald-500/45 hover:border-emerald-400',
+          activeRing: 'ring-2 ring-emerald-400/70 border-emerald-400 bg-emerald-950/30',
+          badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+          stroke: '#34D399',
+          dot: 'bg-emerald-400'
+        }
+      };
+      return palettes[accent] || palettes.violet;
+    }
+
+    function getNodeTaskStats(taskIds = []) {
+      const allTasks = checklistStages.flatMap(s => s.tasks);
+      const matched = taskIds
+        .map(id => allTasks.find(t => t.id === id))
+        .filter(Boolean);
+      const done = matched.filter(t => !!completedTasks[t.id]).length;
+      return { matched, done, total: matched.length };
+    }
+
+    function selectXmindNode(nodeId) {
+      selectedXmindNodeId = nodeId;
+      renderXmindBoard();
+      renderXmindInspector();
+    }
+
+    function toggleXmindBranch(event, branchId) {
+      event.stopPropagation();
+      collapsedBranches[branchId] = !collapsedBranches[branchId];
+      localStorage.setItem(STORAGE_KEY_XMIND_COLLAPSED, JSON.stringify(collapsedBranches));
+      renderXmindBoard();
+      updateToggleAllButtonLabel();
+    }
+
+    function updateToggleAllButtonLabel() {
+      const labelEl = document.getElementById('xmind-toggle-all-label');
+      if (!labelEl) return;
+      const allCollapsed = xmindTreeData.branches.every(b => !!collapsedBranches[b.id]);
+      labelEl.textContent = allCollapsed ? 'Развернуть все ветки' : 'Свернуть все ветки';
+    }
+
+    function renderXmindBoard() {
+      const board = document.getElementById('xmind-tree-board');
+      if (!board) return;
+
+      const rootPalette = getBranchPalette('violet');
+      const rootStats = getNodeTaskStats(xmindTreeData.taskIds);
+      const isRootSelected = selectedXmindNodeId === xmindTreeData.id;
+
+      const branchesHtml = xmindTreeData.branches.map(branch => {
+        const pal = getBranchPalette(branch.accent);
+        const isCollapsed = !!collapsedBranches[branch.id];
+        const isBranchSelected = selectedXmindNodeId === branch.id;
+        const bStats = getNodeTaskStats(branch.taskIds);
+        const childCount = (branch.children || []).length;
+
+        const childrenHtml = isCollapsed
+          ? ''
+          : `
+            <div class="flex flex-col justify-center gap-2.5 pl-7 relative">
+              <!-- SVG соединительные ветки от ветки к дочерним узлам -->
+              <svg class="pointer-events-none absolute -left-1 top-0 h-full w-8 overflow-visible" preserveAspectRatio="none">
+                ${(branch.children || []).map((child, idx) => {
+                  const totalC = branch.children.length;
+                  const yPct = totalC === 1 ? 50 : 12 + (idx / (totalC - 1)) * 76;
+                  return `<path class="xmind-branch-line" stroke="${pal.stroke}" stroke-opacity="0.55" d="M 0 50% C 14 50%, 14 ${yPct}%, 30 ${yPct}%" />`;
+                }).join('')}
+              </svg>
+
+              ${(branch.children || []).map(child => {
+                const cStats = getNodeTaskStats(child.taskIds);
+                const isSelected = selectedXmindNodeId === child.id;
+                return `
+                  <button
+                    type="button"
+                    onclick="selectXmindNode('${child.id}')"
+                    class="xmind-node-btn relative w-64 text-left rounded-xl border ${isSelected ? pal.activeRing : 'border-[#282E3E] bg-[#161A24] hover:border-[#3A4259]'} px-3.5 py-2.5 shadow-sm"
+                  >
+                    <div class="flex items-start justify-between gap-2">
+                      <span class="text-xs font-semibold leading-snug text-gray-100">${child.title}</span>
+                      <span class="mt-0.5 h-2 w-2 shrink-0 rounded-full ${pal.dot}"></span>
+                    </div>
+                    ${cStats.total > 0 ? `
+                      <div class="mt-1.5 flex items-center justify-between text-[10px] font-mono text-gray-400">
+                        <span>Задачи</span>
+                        <span class="${cStats.done === cStats.total ? 'text-emerald-400' : 'text-gray-300'}">${cStats.done}/${cStats.total}</span>
+                      </div>
+                    ` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `;
+
+        return `
+          <div class="relative flex items-center">
+            <!-- Узел ветки 1-го уровня -->
+            <div
+              onclick="selectXmindNode('${branch.id}')"
+              class="xmind-node-btn relative z-10 w-60 cursor-pointer rounded-2xl border ${isBranchSelected ? pal.activeRing : pal.border} bg-[#171B26] p-3.5 shadow-glow-card"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="rounded-md border ${pal.badge} px-2 py-0.5 font-mono text-[10px] font-bold">
+                  ВЕТКА
+                </span>
+                <button
+                  type="button"
+                  onclick="toggleXmindBranch(event, '${branch.id}')"
+                  title="${isCollapsed ? 'Развернуть ветку' : 'Свернуть ветку'}"
+                  class="inline-flex items-center gap-1 rounded-lg border border-[#2C3244] bg-[#1F2433] px-2 py-0.5 font-mono text-[10px] text-gray-300 transition hover:border-violet-400/50 hover:text-white"
+                >
+                  <span>${isCollapsed ? '+' : '−'}</span>
+                  <span>${childCount}</span>
+                </button>
+              </div>
+
+              <div class="mt-2 text-xs font-extrabold tracking-wide text-white sm:text-sm">
+                ${branch.title}
+              </div>
+              <p class="mt-1 line-clamp-2 text-[11px] leading-relaxed text-gray-400">
+                ${branch.summary}
+              </p>
+
+              <div class="mt-2.5 flex items-center justify-between border-t border-[#242938] pt-2 text-[10px] font-mono text-gray-400">
+                <span>Прогресс ветки</span>
+                <span class="${bStats.total > 0 && bStats.done === bStats.total ? 'text-emerald-400 font-bold' : 'text-gray-200'}">${bStats.done}/${bStats.total}</span>
+              </div>
+            </div>
+
+            ${childrenHtml}
+          </div>
+        `;
+      }).join('');
+
+      board.innerHTML = `
+        <!-- Центральный узел -->
+        <div
+          onclick="selectXmindNode('${xmindTreeData.id}')"
+          class="xmind-node-btn relative z-10 w-56 shrink-0 cursor-pointer rounded-2xl border ${isRootSelected ? rootPalette.activeRing : 'border-violet-500/70 shadow-glow-purple'} bg-gradient-to-br from-[#1B1F2E] to-[#141824] p-4"
+        >
+          <div class="inline-flex items-center gap-1.5 rounded-full border border-violet-400/35 bg-violet-500/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-violet-300">
+            <span class="h-1.5 w-1.5 rounded-full bg-violet-400"></span>
+            <span>ЦЕНТР ПРОЕКТА</span>
+          </div>
+          <h3 class="mt-2.5 text-base font-extrabold tracking-tight text-white">
+            ${xmindTreeData.title}
+          </h3>
+          <p class="mt-1.5 text-[11px] leading-relaxed text-gray-300">
+            ${xmindTreeData.subtitle}
+          </p>
+          <div class="mt-3 border-t border-violet-500/20 pt-2.5 flex items-center justify-between text-[11px] font-mono text-violet-300">
+            <span>4 ветки</span>
+            <span>${rootStats.done}/${rootStats.total} задач</span>
+          </div>
+        </div>
+
+        <!-- Колонка 4 основных веток с SVG-соединениями от центра -->
+        <div class="relative flex flex-col gap-5 pl-8">
+          <svg class="pointer-events-none absolute -left-2 top-0 h-full w-10 overflow-visible" preserveAspectRatio="none">
+            ${xmindTreeData.branches.map((br, idx) => {
+              const totalB = xmindTreeData.branches.length;
+              const yPct = totalB === 1 ? 50 : 12.5 + (idx / (totalB - 1)) * 75;
+              const pal = getBranchPalette(br.accent);
+              return `<path class="xmind-branch-line" stroke="${pal.stroke}" stroke-opacity="0.7" d="M 0 50% C 18 50%, 18 ${yPct}%, 40 ${yPct}%" />`;
+            }).join('')}
+          </svg>
+          ${branchesHtml}
+        </div>
+      `;
+
+      lucide.createIcons();
+    }
+
+    function renderXmindInspector() {
+      const allNodes = getAllXmindNodesFlat();
+      const node = allNodes.find(n => n.id === selectedXmindNodeId) || allNodes[0];
+      if (!node) return;
+
+      const pal = getBranchPalette(node.accent);
+      const { matched, done, total } = getNodeTaskStats(node.taskIds || []);
+
+      const branchBadge = document.getElementById('xmind-inspector-branch');
+      branchBadge.className = `inline-flex items-center gap-1.5 rounded-lg border ${pal.badge} px-2.5 py-1 text-[11px] font-semibold`;
+      branchBadge.innerHTML = `<span class="h-2 w-2 rounded-full ${pal.dot}"></span><span>${node.branchTitle}</span>`;
+
+      document.getElementById('xmind-inspector-id').textContent = node.id.toUpperCase();
+      document.getElementById('xmind-inspector-title').textContent = node.title;
+      document.getElementById('xmind-inspector-summary').textContent = node.summary || node.details || '';
+
+      document.getElementById('xmind-inspector-meta').innerHTML = `
+        <div class="font-semibold text-violet-300">Ключевой акцент:</div>
+        <div class="text-gray-300 leading-relaxed">${node.keyPoint || ''}</div>
+      `;
+
+      document.getElementById('xmind-inspector-task-counter').textContent = `${done} / ${total}`;
+
+      const tasksBox = document.getElementById('xmind-inspector-tasks');
+      if (matched.length === 0) {
+        tasksBox.innerHTML = `<div class="rounded-xl border border-[#232734] bg-[#12151D] p-3 text-xs text-gray-400">Для этого узла отдельные задачи не привязаны.</div>`;
+      } else {
+        tasksBox.innerHTML = matched.map(task => {
+          const isDone = !!completedTasks[task.id];
+          return `
+            <label class="flex cursor-pointer items-start gap-2.5 rounded-xl border ${isDone ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-[#242938] bg-[#12151D] hover:border-[#343C52]'} p-3 transition">
+              <input
+                type="checkbox"
+                ${isDone ? 'checked' : ''}
+                onchange="toggleTask('${task.id}')"
+                class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-gray-600 bg-[#1C202B] text-violet-600 focus:ring-violet-500"
+              />
+              <div class="min-w-0 flex-1">
+                <div class="text-xs leading-snug ${isDone ? 'text-gray-400 line-through' : 'text-gray-200'}">${task.text}</div>
+                <div class="mt-1 text-[10px] text-gray-500">${task.owner}</div>
+              </div>
+            </label>
+          `;
+        }).join('');
+      }
+
+      lucide.createIcons();
+    }
+
+    function applyXmindZoom() {
+      const wrapper = document.getElementById('xmind-zoom-wrapper');
+      const label = document.getElementById('xmind-zoom-label');
+      if (wrapper) wrapper.style.transform = `scale(${xmindZoom})`;
+      if (label) label.textContent = `${Math.round(xmindZoom * 100)}%`;
+    }
+
+    function activateTab(target) {
+      const tabButtons = document.querySelectorAll('.tab-btn');
+      const tabContents = document.querySelectorAll('.tab-content');
+
+      tabButtons.forEach(b => {
+        b.classList.remove('active', 'bg-gradient-to-r', 'from-violet-600', 'to-indigo-600', 'text-white', 'shadow-glow-purple');
+        b.classList.add('bg-[#161922]', 'text-gray-400', 'border-transparent');
+      });
+
+      const activeBtn = document.querySelector(`.tab-btn[data-tab="${target}"]`);
+      if (activeBtn) {
+        activeBtn.classList.add('active', 'bg-gradient-to-r', 'from-violet-600', 'to-indigo-600', 'text-white', 'shadow-glow-purple');
+        activeBtn.classList.remove('bg-[#161922]', 'text-gray-400', 'border-transparent');
+      }
+
+      tabContents.forEach(content => {
+        content.classList.add('hidden');
+      });
+      const targetEl = document.getElementById(`tab-${target}`);
+      if (targetEl) targetEl.classList.remove('hidden');
+
+      if (target === 'xmind') {
+        renderXmindBoard();
+        renderXmindInspector();
+        updateToggleAllButtonLabel();
+      }
+    }
+
+    // =========================================================
+    // НАВИГАЦИЯ ПО ВКЛАДКАМ И ОБРАБОТЧИКИ СОБЫТИЙ
+    // =========================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      renderMindmapNodes();
+      renderChecklist();
+      renderContentPlan();
+      renderXmindBoard();
+      renderXmindInspector();
+      updateToggleAllButtonLabel();
+      lucide.createIcons();
+
+      // Переключение главных вкладок
+      const tabButtons = document.querySelectorAll('.tab-btn');
+      tabButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          activateTab(target);
+        });
+      });
+
+      // Быстрая кнопка XMind в шапке
+      const quickXmindBtn = document.getElementById('quick-xmind-btn');
+      if (quickXmindBtn) {
+        quickXmindBtn.addEventListener('click', () => activateTab('xmind'));
+      }
+
+      // Переход из инспектора XMind в полный чек-лист
+      const openChecklistLink = document.getElementById('xmind-open-checklist-link');
+      if (openChecklistLink) {
+        openChecklistLink.addEventListener('click', () => activateTab('checklist'));
+      }
+
+      // Сворачивание / разворачивание всех веток XMind
+      const toggleAllBtn = document.getElementById('xmind-toggle-all-btn');
+      if (toggleAllBtn) {
+        toggleAllBtn.addEventListener('click', () => {
+          const allCollapsed = xmindTreeData.branches.every(b => !!collapsedBranches[b.id]);
+          xmindTreeData.branches.forEach(b => {
+            collapsedBranches[b.id] = !allCollapsed;
+          });
+          localStorage.setItem(STORAGE_KEY_XMIND_COLLAPSED, JSON.stringify(collapsedBranches));
+          renderXmindBoard();
+          updateToggleAllButtonLabel();
+        });
+      }
+
+      // Масштаб и сброс вида XMind
+      const zoomInBtn = document.getElementById('xmind-zoom-in');
+      const zoomOutBtn = document.getElementById('xmind-zoom-out');
+      const resetXmindBtn = document.getElementById('xmind-reset-btn');
+
+      if (zoomInBtn) {
+        zoomInBtn.addEventListener('click', () => {
+          xmindZoom = Math.min(1.25, Number((xmindZoom + 0.1).toFixed(2)));
+          applyXmindZoom();
+        });
+      }
+      if (zoomOutBtn) {
+        zoomOutBtn.addEventListener('click', () => {
+          xmindZoom = Math.max(0.75, Number((xmindZoom - 0.1).toFixed(2)));
+          applyXmindZoom();
+        });
+      }
+      if (resetXmindBtn) {
+        resetXmindBtn.addEventListener('click', () => {
+          xmindZoom = 1;
+          collapsedBranches = {};
+          selectedXmindNodeId = 'root-victoria';
+          localStorage.setItem(STORAGE_KEY_XMIND_COLLAPSED, JSON.stringify(collapsedBranches));
+          applyXmindZoom();
+          renderXmindBoard();
+          renderXmindInspector();
+          updateToggleAllButtonLabel();
+          showToast('Вид XMind-карты сброшен');
+        });
+      }
+
+      // Фильтры владельцев задач в чек-листе
+      document.querySelectorAll('.owner-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentOwnerFilter = btn.getAttribute('data-owner-filter');
+          document.querySelectorAll('.owner-filter-btn').forEach(b => {
+            b.classList.remove('active', 'border-violet-500/50', 'bg-violet-500/20', 'text-violet-200', 'font-semibold');
+            b.classList.add('border-[#262A36]', 'bg-[#161922]', 'text-gray-400', 'font-medium');
+          });
+          btn.classList.add('active', 'border-violet-500/50', 'bg-violet-500/20', 'text-violet-200', 'font-semibold');
+          btn.classList.remove('border-[#262A36]', 'bg-[#161922]', 'text-gray-400', 'font-medium');
+          renderChecklist();
+        });
+      });
+
+      // Фильтры рубрик в контент-плане
+      document.querySelectorAll('.rubric-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentRubricFilter = btn.getAttribute('data-rubric');
+          document.querySelectorAll('.rubric-btn').forEach(b => {
+            b.classList.remove('active', 'border-violet-500/50', 'bg-violet-500/20', 'text-violet-200', 'font-semibold');
+            b.classList.add('border-[#262A36]', 'bg-[#161922]', 'text-gray-400', 'font-medium');
+          });
+          btn.classList.add('active', 'border-violet-500/50', 'bg-violet-500/20', 'text-violet-200', 'font-semibold');
+          btn.classList.remove('border-[#262A36]', 'bg-[#161922]', 'text-gray-400', 'font-medium');
+          renderContentPlan();
+        });
+      });
+
+      // Сброс прогресса
+      document.getElementById('reset-progress-btn').addEventListener('click', () => {
+        completedTasks = {};
+        localStorage.removeItem(STORAGE_KEY_TASKS);
+        renderChecklist();
+        renderXmindInspector();
+        renderXmindBoard();
+        showToast('Прогресс чек-листа сброшен');
+      });
+
+      // Копирование ТЗ для Codex (через execCommand + fallback)
+      document.getElementById('copy-codex-btn').addEventListener('click', () => {
+        const text = document.getElementById('codex-prompt-text').textContent;
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast('ТЗ для Codex скопировано в буфер обмена');
+        } catch (err) {
+          showToast('Не удалось скопировать автоматически — выделите текст вручную');
+        }
+        document.body.removeChild(textarea);
+      });
+
+      // Закрытие модального окна
+      document.getElementById('close-modal-btn').addEventListener('click', closeNodeModal);
+      document.getElementById('modal-done-btn').addEventListener('click', closeNodeModal);
+      document.getElementById('node-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'node-modal') closeNodeModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeNodeModal();
+      });
+    });
+  </script>
+</body>
+</html>
